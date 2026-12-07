@@ -25,7 +25,12 @@ def ensure_output_dir(path: str) -> str:
 
 
 def write_entry(path: str, text: str) -> None:
-    """Write *text* to *path* atomically via a temp file + rename."""
+    """Write *text* to *path* atomically via a temp file + rename.
+
+    The grader reads the output as a different user, so the final file
+    must be world-readable (mode 0644): a temp file is 0600 by default,
+    and the mode survives the rename, so chmod it after replacing.
+    """
     directory = os.path.dirname(path)
     fd, tmp_path = tempfile.mkstemp(dir=directory, prefix=".entry-", suffix=".tmp")
     try:
@@ -34,6 +39,7 @@ def write_entry(path: str, text: str) -> None:
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp_path, path)
+        os.chmod(path, 0o644)
     except BaseException:
         try:
             os.unlink(tmp_path)
